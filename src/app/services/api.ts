@@ -1,8 +1,9 @@
 // Centralized API client for Zero Hunger Connect
-// All requests go through /api which Vite proxies to the backend on port 8000
-// Automatically attaches the JWT Bearer token from localStorage
+// Uses VITE_API_URL environment variable for backend URL
+// In dev: defaults to /api (Vite proxy to localhost:8000)
+// In production/mobile: uses the full backend URL from env
 
-const API_BASE = '/api';
+const API_BASE = import.meta.env.VITE_API_URL || '/api';
 const TOKEN_KEY = 'zhc_token';
 
 /** Retrieve the stored JWT token */
@@ -123,6 +124,11 @@ export const donationsAPI = {
     request<{ success: boolean; donation: any }>(`/donations/${id}/status`, {
       method: 'PATCH',
       body: JSON.stringify({ status, ...extra }),
+    }),
+
+  volunteerClaim: (id: string) =>
+    request<{ success: boolean; donation: any }>(`/donations/${id}/volunteer`, {
+      method: 'PATCH',
     }),
 
   delete: (id: string) =>

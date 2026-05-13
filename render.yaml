@@ -1,0 +1,18 @@
+services:
+  - type: web
+    name: zero-hunger-connect-backend
+    runtime: node
+    rootDir: backend
+    buildCommand: npm install
+    startCommand: node server.js
+    envVars:
+      - key: MONGODB_URI
+        value: mongodb+srv://prakashalagundagi20_db_user:Prakash123@cluster0.gmmih0n.mongodb.net/zerohunger?appName=Cluster0
+      - key: JWT_SECRET
+        value: 8523bfd1e7d0cc6f37142da29d015fa9b461723a2e93cfdfc11c0805c874b28d88fbc99e3891d664c1b3f708344a56461a332e90f1d8a5a0ac96f516c7ba671c
+      - key: PORT
+        value: 8000
+      - key: NODE_TLS_REJECT_UNAUTHORIZED
+        value: "0"
+      - key: NODE_VERSION
+        value: "20.11.0"
