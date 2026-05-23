@@ -2,6 +2,7 @@ import { defineConfig } from 'vite'
 import path from 'path'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
+import basicSsl from '@vitejs/plugin-basic-ssl'
 
 
 function figmaAssetResolver() {
@@ -21,6 +22,7 @@ export default defineConfig({
     figmaAssetResolver(),
     react(),
     tailwindcss(),
+    basicSsl(), // Enables HTTPS so phone browser allows geolocation
   ],
   resolve: {
     alias: {
@@ -31,6 +33,7 @@ export default defineConfig({
   server: {
     host: '0.0.0.0',
     port: 5000,
+    https: true,
     allowedHosts: true,
     watch: {
       ignored: [

@@ -3,6 +3,7 @@ import { RootLayout } from './components/RootLayout';
 import { AuthLayout } from './components/AuthLayout';
 import { LoginPage } from './pages/LoginPage';
 import { RegisterPage } from './pages/RegisterPage';
+import { ForgotPasswordPage } from './pages/ForgotPasswordPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { DonatePage } from './pages/DonatePage';
 import { BrowsePage } from './pages/BrowsePage';
@@ -32,19 +33,20 @@ export const router = createBrowserRouter([
       { path: 'deliveries', element: <DeliveriesPage /> },
       { path: 'profile', element: <ProfilePage /> },
       { path: 'impact', element: <ImpactPage /> },
-      { path: 'guidelines', element: <GuidelinesPage /> }
-    ]
+      { path: 'guidelines', element: <GuidelinesPage /> },
+    ],
   },
   {
     path: '/',
     element: <AuthLayout />,
     children: [
       { path: 'login', element: <LoginPage /> },
-      { path: 'register', element: <RegisterPage /> }
-    ]
+      { path: 'register', element: <RegisterPage /> },
+      { path: 'forgot-password', element: <ForgotPasswordPage /> },
+    ],
   },
   {
     path: '*',
-    element: <Navigate to="/" replace />
-  }
+    element: <Navigate to="/" replace />,
+  },
 ]);

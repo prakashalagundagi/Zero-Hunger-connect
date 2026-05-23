@@ -48,6 +48,15 @@ const UserSchema = new mongoose.Schema(
       co2Reduced: { type: Number, default: 0 },
       donationsCompleted: { type: Number, default: 0 },
     },
+    // Password reset token fields
+    resetPasswordToken: { type: String, default: undefined },
+    resetPasswordExpire: { type: Date, default: undefined },
+    // Security questions for password recovery (answers stored as bcrypt hashes)
+    securityQuestions: {
+      q1: { question: { type: String, default: '' }, answerHash: { type: String, default: '' } },
+      q2: { question: { type: String, default: '' }, answerHash: { type: String, default: '' } },
+      q3: { question: { type: String, default: '' }, answerHash: { type: String, default: '' } },
+    },
   },
   { timestamps: true }
 );

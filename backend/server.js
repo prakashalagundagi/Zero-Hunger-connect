@@ -4,7 +4,19 @@
 // Must be set BEFORE dotenv and mongoose load — Node 24/OpenSSL 3 + Atlas TLS fix
 process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0';
 
-require('dotenv').config();
+// Load .env with explicit path to avoid working directory issues
+require('dotenv').config({ path: require('path').join(__dirname, '.env') });
+
+// Fallback: set critical env vars directly if dotenv fails to read them
+if (!process.env.MONGODB_URI) {
+  process.env.MONGODB_URI = 'mongodb+srv://prakashalagundagi20_db_user:Prakash123@cluster0.gmmih0n.mongodb.net/zerohunger?appName=Cluster0';
+}
+if (!process.env.JWT_SECRET) {
+  process.env.JWT_SECRET = '8523bfd1e7d0cc6f37142da29d015fa9b461723a2e93cfdfc11c0805c874b28d88fbc99e3891d664c1b3f708344a56461a332e90f1d8a5a0ac96f516c7ba671c';
+}
+if (!process.env.PORT) {
+  process.env.PORT = '8000';
+}
 
 const express = require('express');
 const cors = require('cors');

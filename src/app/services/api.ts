@@ -1,9 +1,15 @@
 // Centralized API client for Zero Hunger Connect
-// Uses VITE_API_URL environment variable for backend URL
-// In dev: defaults to /api (Vite proxy to localhost:8000)
-// In production/mobile: uses the full backend URL from env
+// Web browser (dev): uses /api proxied by Vite to localhost:8000
+// Android APK: uses the hosted Render backend (works from anywhere)
 
-const API_BASE = import.meta.env.VITE_API_URL || '/api';
+const isAndroidAPK = typeof window !== 'undefined' &&
+  window.location.hostname === 'localhost' &&
+  window.location.port === '';
+
+const API_BASE = isAndroidAPK
+  ? 'https://zero-hunger-connect.onrender.com/api'
+  : '/api';
+
 const TOKEN_KEY = 'zhc_token';
 
 /** Retrieve the stored JWT token */
@@ -82,6 +88,24 @@ export const authAPI = {
 
   getMe: () =>
     request<{ success: boolean; user: any }>('/auth/me'),
+
+  forgotPassword: (email: string, answers?: { a1: string; a2: string; a3: string }) =>
+    request<{ success: boolean; step: string; questions?: any; resetToken?: string; message: string }>('/auth/forgot-password', {
+      method: 'POST',
+      body: JSON.stringify({ email, answers }),
+    }),
+
+  resetPassword: (email: string, resetToken: string, newPassword: string) =>
+    request<{ success: boolean; message: string; token: string; user: any }>('/auth/reset-password', {
+      method: 'POST',
+      body: JSON.stringify({ email, resetToken, newPassword }),
+    }),
+
+  setSecurityQuestions: (questions: { question: string; answer: string }[]) =>
+    request<{ success: boolean; message: string }>('/auth/security-questions', {
+      method: 'POST',
+      body: JSON.stringify({ questions }),
+    }),
 };
 
 // ── Donations API ─────────────────────────────────────────────────────────────

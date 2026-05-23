@@ -196,4 +196,150 @@ const logout = async (req, res) => {
   res.json({ success: true, message: 'Logged out successfully' });
 };
 
-module.exports = { register, login, getMe, logout };
+// POST /api/auth/forgot-password — Step 1: verify email + security questions
+const forgotPassword = async (req, res) => {
+  try {
+    const { email, answers } = req.body;
+
+    if (!email) {
+      return res.status(400).json({ success: false, message: 'Email is required' });
+    }
+
+    const user = await User.findOne({ email: email.toLowerCase() });
+    if (!user) {
+      return res.status(404).json({ success: false, message: 'No account found with this email address' });
+    }
+
+    // Step 1: return the security questions (no answers yet)
+    if (!answers) {
+      const questions = {
+        q1: user.securityQuestions?.q1?.question || '',
+        q2: user.securityQuestions?.q2?.question || '',
+        q3: user.securityQuestions?.q3?.question || '',
+      };
+      // Check if user has security questions set up
+      if (!questions.q1 || !questions.q2 || !questions.q3) {
+        return res.status(400).json({
+          success: false,
+          message: 'This account has no security questions set up. Please contact support.',
+        });
+      }
+      return res.json({ success: true, step: 'questions', questions });
+    }
+
+    // Step 2: verify all 3 answers
+    const { a1, a2, a3 } = answers;
+    if (!a1 || !a2 || !a3) {
+      return res.status(400).json({ success: false, message: 'All 3 answers are required' });
+    }
+
+    const sq = user.securityQuestions;
+    const [match1, match2, match3] = await Promise.all([
+      bcrypt.compare(a1.trim().toLowerCase(), sq.q1.answerHash),
+      bcrypt.compare(a2.trim().toLowerCase(), sq.q2.answerHash),
+      bcrypt.compare(a3.trim().toLowerCase(), sq.q3.answerHash),
+    ]);
+
+    if (!match1 || !match2 || !match3) {
+      return res.status(400).json({ success: false, message: 'One or more answers are incorrect. Please try again.' });
+    }
+
+    // All answers correct — generate a reset token valid for 15 minutes
+    const resetToken = Math.random().toString(36).substring(2) + Date.now().toString(36);
+    const salt = await bcrypt.genSalt(10);
+    user.resetPasswordToken = await bcrypt.hash(resetToken, salt);
+    user.resetPasswordExpire = new Date(Date.now() + 15 * 60 * 1000);
+    await user.save({ validateBeforeSave: false });
+
+    return res.json({
+      success: true,
+      step: 'verified',
+      resetToken, // passed to reset-password step
+      message: 'Identity verified! You can now reset your password.',
+    });
+  } catch (error) {
+    console.error('ForgotPassword error:', error);
+    res.status(500).json({ success: false, message: 'Server error' });
+  }
+};
+
+// POST /api/auth/reset-password — Step 2: set new password using reset token
+const resetPassword = async (req, res) => {
+  try {
+    const { email, resetToken, newPassword } = req.body;
+
+    if (!email || !resetToken || !newPassword) {
+      return res.status(400).json({ success: false, message: 'Email, reset token and new password are required' });
+    }
+
+    if (newPassword.length < 6) {
+      return res.status(400).json({ success: false, message: 'Password must be at least 6 characters' });
+    }
+
+    const user = await User.findOne({
+      email: email.toLowerCase(),
+      resetPasswordExpire: { $gt: new Date() },
+    });
+
+    if (!user || !user.resetPasswordToken) {
+      return res.status(400).json({ success: false, message: 'Reset session expired. Please start over.' });
+    }
+
+    const isMatch = await bcrypt.compare(resetToken, user.resetPasswordToken);
+    if (!isMatch) {
+      return res.status(400).json({ success: false, message: 'Invalid reset token' });
+    }
+
+    // Set new password and clear reset fields
+    user.password = newPassword;
+    user.resetPasswordToken = undefined;
+    user.resetPasswordExpire = undefined;
+    await user.save();
+
+    // Auto-login after reset
+    const token = generateToken(user._id);
+    res.json({
+      success: true,
+      message: 'Password reset successfully! You are now logged in.',
+      token,
+      user: formatUser(user),
+    });
+  } catch (error) {
+    console.error('ResetPassword error:', error);
+    res.status(500).json({ success: false, message: 'Server error' });
+  }
+};
+
+// POST /api/auth/set-security-questions — save security questions for a user
+const setSecurityQuestions = async (req, res) => {
+  try {
+    const { questions } = req.body; // [{question, answer}, {question, answer}, {question, answer}]
+    if (!questions || questions.length !== 3) {
+      return res.status(400).json({ success: false, message: '3 security questions required' });
+    }
+
+    const user = await User.findById(req.user._id || req.user.id);
+    if (!user) return res.status(404).json({ success: false, message: 'User not found' });
+
+    const salt = await bcrypt.genSalt(10);
+    const [h1, h2, h3] = await Promise.all([
+      bcrypt.hash(questions[0].answer.trim().toLowerCase(), salt),
+      bcrypt.hash(questions[1].answer.trim().toLowerCase(), salt),
+      bcrypt.hash(questions[2].answer.trim().toLowerCase(), salt),
+    ]);
+
+    user.securityQuestions = {
+      q1: { question: questions[0].question, answerHash: h1 },
+      q2: { question: questions[1].question, answerHash: h2 },
+      q3: { question: questions[2].question, answerHash: h3 },
+    };
+    await user.save({ validateBeforeSave: false });
+
+    res.json({ success: true, message: 'Security questions saved' });
+  } catch (error) {
+    console.error('SetSecurityQuestions error:', error);
+    res.status(500).json({ success: false, message: 'Server error' });
+  }
+};
+
+module.exports = { register, login, getMe, logout, forgotPassword, resetPassword, setSecurityQuestions };
